@@ -3,127 +3,208 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>トイレ空き状況</title>
+<title>トイレ利用状況案内</title>
 <style>
   :root {
-    color-scheme: light dark;
-    --bg: #f4f5f7;
-    --card: #ffffff;
-    --text: #1c1f24;
-    --muted: #667085;
-    --line: #e4e7ec;
-    --free: #15803d;
-    --free-bg: #dcfce7;
-    --busy: #b91c1c;
-    --busy-bg: #fee2e2;
-    --unk: #92400e;
-    --unk-bg: #fef3c7;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0f1115;
-      --card: #1a1d23;
-      --text: #f1f3f5;
-      --muted: #9aa4b2;
-      --line: #2a2f38;
-      --free: #4ade80;
-      --free-bg: #12301d;
-      --busy: #f87171;
-      --busy-bg: #3a1618;
-      --unk: #fbbf24;
-      --unk-bg: #3a2d0f;
-    }
+    color-scheme: light;
+    --orange1: #fbbf4a;
+    --orange2: #f4803f;
+    --ink: #40302a;
+    --muted: #8c786d;
+    --free: #16b84a;
+    --free-soft: #dcfce7;
+    --busy: #e5303a;
+    --busy-soft: #ffe4e6;
+    --unk: #d97706;
+    --unk-soft: #fef3c7;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
-    line-height: 1.5;
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 10% 6%, rgba(255,255,255,.9) 0 9%, transparent 10%),
+      radial-gradient(circle at 92% 14%, rgba(255,255,255,.7) 0 6%, transparent 7%),
+      radial-gradient(circle at 80% 90%, rgba(255,255,255,.6) 0 8%, transparent 9%),
+      linear-gradient(160deg, #ffdce8 0%, #ffeede 50%, #e3f3ff 100%);
+    background-attachment: fixed;
   }
-  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; }
-  header h1 { font-size: 22px; margin: 4px 0 2px; }
-  .sub { color: var(--muted); font-size: 13px; display: flex; gap: 8px; align-items: center; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--free); display: inline-block; }
-  .dot.ng { background: var(--busy); }
-  .summary {
-    margin: 16px 0;
-    padding: 14px 16px;
-    border-radius: 12px;
-    font-size: 17px;
-    font-weight: 600;
-    border: 1px solid var(--line);
-    background: var(--card);
-  }
-  .summary.free { background: var(--free-bg); color: var(--free); border-color: transparent; }
-  .summary.busy { background: var(--busy-bg); color: var(--busy); border-color: transparent; }
-  .summary.unk  { background: var(--unk-bg);  color: var(--unk);  border-color: transparent; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px 14px 40px; }
+
+  /* ===== 見出し ===== */
   .banner {
+    background: #fff;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 8px 0 rgba(244,128,63,.2), 0 14px 28px rgba(120,60,60,.12);
+  }
+  .banner-head {
+    position: relative;
+    background: linear-gradient(100deg, var(--orange1), var(--orange2));
+    color: #fff;
+    padding: 14px 22px 12px;
+    overflow: hidden;
+  }
+  .banner-head::after {
+    content: "";
+    position: absolute; right: -40px; top: 0; bottom: 0; width: 170px;
+    background: rgba(255,255,255,.22);
+    transform: skewX(-30deg);
+  }
+  .banner-title { font-size: 28px; font-weight: 900; letter-spacing: .05em; text-shadow: 0 2px 0 rgba(150,60,0,.35); position: relative; z-index: 1; }
+  .banner-sub { font-size: 13px; letter-spacing: .14em; opacity: .96; position: relative; z-index: 1; }
+  .spark-corner { position: absolute; right: 22px; top: 10px; font-size: 26px; z-index: 1; }
+  .banner-meta { padding: 8px 22px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--free); display: inline-block; }
+  .dot.ng { background: var(--busy); }
+
+  /* ===== ひとことまとめ ===== */
+  .bubble {
+    margin: 18px 0 6px;
+    padding: 14px 20px;
+    background: #fff;
+    border: 4px solid var(--free);
+    border-radius: 22px;
+    font-size: 19px;
+    font-weight: 800;
+    box-shadow: 0 6px 0 rgba(0,0,0,.05);
+  }
+  .bubble.free { border-color: #6ee7a0; background: #f0fdf4; color: #14803a; }
+  .bubble.busy { border-color: #fda4af; background: #fff1f2; color: #b91c1c; }
+  .bubble.unk  { border-color: #fcd34d; background: #fffbeb; color: var(--unk); }
+
+  .notice {
     margin: 12px 0;
-    padding: 10px 14px;
-    border-radius: 10px;
-    background: var(--unk-bg);
+    padding: 10px 16px;
+    border-radius: 14px;
+    background: var(--unk-soft);
     color: var(--unk);
     font-size: 14px;
+    font-weight: 700;
   }
+
+  /* ===== 階ごとのカード ===== */
+  .floors { display: grid; gap: 20px; grid-template-columns: 1fr; margin-top: 14px; }
+  @media (min-width: 860px) { .floors { grid-template-columns: 1fr 1fr; } }
   .floor {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 16px;
-    margin: 14px 0;
+    background: #fff;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 8px 0 rgba(244,128,63,.18), 0 14px 28px rgba(120,60,60,.12);
   }
-  .floor-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  .floor-head h2 { font-size: 20px; margin: 0; }
-  .chip { font-size: 14px; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
-  .chip.free { background: var(--free-bg); color: var(--free); }
-  .chip.busy { background: var(--busy-bg); color: var(--busy); }
-  .chip.unk  { background: var(--unk-bg);  color: var(--unk); }
-  .stalls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .stall {
-    border-radius: 12px;
-    padding: 14px 12px;
-    text-align: center;
-    border: 2px solid transparent;
+  .ribbon {
+    position: relative;
+    background: linear-gradient(100deg, var(--orange1), var(--orange2));
+    color: #fff;
+    padding: 10px 18px;
+    display: flex; align-items: center; gap: 12px;
+    overflow: hidden;
   }
-  .stall.free { background: var(--free-bg); color: var(--free); }
-  .stall.busy { background: var(--busy-bg); color: var(--busy); }
-  .stall.unk  { background: var(--unk-bg);  color: var(--unk); }
-  .stall .name { font-size: 14px; font-weight: 600; opacity: .85; }
-  .stall .state { font-size: 28px; font-weight: 800; margin: 2px 0; letter-spacing: .02em; }
-  .stall .note { font-size: 12px; opacity: .85; min-height: 1.5em; }
-  footer { color: var(--muted); font-size: 12px; margin-top: 18px; text-align: center; }
+  .ribbon::after {
+    content: "";
+    position: absolute; right: -30px; top: 0; bottom: 0; width: 130px;
+    background: rgba(255,255,255,.22);
+    transform: skewX(-30deg);
+  }
+  .fnum {
+    position: relative; z-index: 1;
+    background: #fff; color: var(--orange2);
+    font-size: 26px; font-weight: 900;
+    border-radius: 14px; padding: 2px 14px; line-height: 1.4;
+  }
+  .ftitle { position: relative; z-index: 1; font-size: 22px; font-weight: 900; text-shadow: 0 2px 0 rgba(150,60,0,.3); }
+  .fspark { position: relative; z-index: 1; margin-left: auto; font-size: 22px; }
+  .body { padding: 16px 16px 18px; }
+
+  .vac { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .vac-main { flex: 1 1 140px; text-align: center; }
+  .vac-tag {
+    display: inline-block; background: #3a3a3a; color: #fff;
+    border-radius: 8px; padding: 2px 16px; font-size: 14px; font-weight: 700;
+  }
+  .vac-num { font-size: 84px; font-weight: 900; line-height: 1.05; margin-top: 4px;
+    text-shadow: 3px 0 #fff, -3px 0 #fff, 0 3px #fff, 0 -3px #fff, 2px 2px #fff, -2px -2px #fff, 2px -2px #fff, -2px 2px #fff, 0 5px 0 rgba(0,0,0,.08); }
+  .vac-num small { font-size: 28px; margin-left: 4px; color: var(--ink); text-shadow: none; }
+  .vac-num.free { color: var(--free); }
+  .vac-num.busy { color: var(--busy); }
+  .vac-num.unk  { color: var(--unk); }
+
+  .indicator {
+    flex: 0 0 auto; width: 220px; display: flex;
+    border: 4px solid #fff; border-radius: 18px; overflow: hidden;
+    background: #222; box-shadow: 0 0 0 2px #ddd, 0 6px 0 rgba(0,0,0,.08);
+  }
+  .ind { flex: 1; text-align: center; padding: 8px 4px; font-size: 22px; font-weight: 900; line-height: 1.15; }
+  .ind small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+  .ind.ok   { background: #0f3b1d; color: #2f7a46; }
+  .ind.full { background: #3d1013; color: #8a3a40; }
+  .ind.ok.on   { background: #1ec84b; color: #fff; }
+  .ind.full.on { background: #e0242b; color: #fff; }
+  .checking { text-align: center; font-size: 13px; font-weight: 800; color: var(--unk); margin-top: 6px; width: 100%; }
+
+  .plan { margin-top: 12px; background: #fbfbfb; border: 3px solid #eee; border-radius: 18px; padding: 8px; }
+  .plan svg { width: 100%; height: auto; display: block; }
+  .plan-note { font-size: 11px; color: var(--muted); text-align: right; margin: 2px 4px 0; }
+
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .chip { border-radius: 14px; padding: 8px 12px; font-size: 15px; font-weight: 800; }
+  .chip small { display: block; font-size: 12px; font-weight: 700; opacity: .85; min-height: 1.4em; }
+  .chip.free { background: var(--free-soft); color: #14803a; }
+  .chip.busy { background: var(--busy-soft); color: #b91c1c; }
+  .chip.unk  { background: var(--unk-soft);  color: var(--unk); }
+
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 20px; }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>トイレ空き状況</h1>
-    <div class="sub"><span id="dot" class="dot"></span><span id="updated">読み込み中…</span></div>
-  </header>
+  <div class="banner">
+    <div class="banner-head">
+      <div class="banner-title">トイレ利用状況案内</div>
+      <div class="banner-sub">Toilet Availability Status</div>
+      <div class="spark-corner">✦</div>
+    </div>
+    <div class="banner-meta"><span id="dot" class="dot"></span><span id="updated">読み込み中…</span></div>
+  </div>
   <div id="app" aria-live="polite"></div>
-  <footer>自動で更新されます</footer>
+  <footer>3秒ごとに自動で更新されます</footer>
 </main>
 
 <script>
 // ===== 設定 =====
 var DB_URL = "https://unnti-eb918-default-rtdb.firebaseio.com";  // Firebase Realtime Database のURL(末尾に / は付けない)
-var FLOORS = [3, 4];       // 表示する階(上から順)
+var FLOORS = [3, 4];       // 表示する階
 var STALLS = [1, 2];       // 各階の個室の番号
 var POLL_MS = 3000;        // 何ミリ秒ごとに読むか
-var OFFLINE_AFTER_SEC = 0; // lastSeen がこの秒数より古い個室を「不明」にする(0 = 確認しない。センサーが lastSeen を送る運用では 120 くらいにする)
+var OFFLINE_AFTER_SEC = 120; // lastSeen がこの秒数より古い個室を「不明」にする(0 = 確認しない)
 // ================
 
-var data = null;      // 最後に読めた stalls の中身
-var lastOk = 0;       // 最後に読めた時刻
-var errorText = "";   // 読み込みエラーの内容
+// 見た目の確認用: ページのURLの末尾に ?demo=fbbf を付けると、Firebaseを読まずに表示します
+//   4文字は 3階の個室① 3階の個室② 4階の個室① 4階の個室② の順で、f = 空き、b = 使用中、x = 不明
+var demoParam = (location.search.match(/[?&]demo=([fbx]{4})/) || [])[1] || "";
+
+var data = null;
+var lastOk = 0;
+var errorText = "";
 
 function isOccupied(v) {
   return v === true || v === 1 || String(v).toLowerCase() === "true" || String(v) === "1";
 }
 
-// 1つの個室の状態を決める
+function demoData() {
+  var d = {}, i = 0;
+  FLOORS.forEach(function (f) {
+    STALLS.forEach(function (n) {
+      var c = demoParam.charAt(i++);
+      if (c === "x") return;
+      d["f" + f + "_s" + n] = { occupied: c === "b", updatedAt: Date.now() - (i * 4 + 1) * 60000 };
+    });
+  });
+  return d;
+}
+
 function stallState(item, now) {
   if (!item || typeof item !== "object" || !("occupied" in item)) {
     return { state: "unk", reason: "データなし" };
@@ -136,7 +217,6 @@ function stallState(item, now) {
   return { state: isOccupied(item.occupied) ? "busy" : "free", since: since };
 }
 
-// 「3分前」のような表示にする
 function ago(ms, now) {
   var s = Math.max(0, Math.floor((now - ms) / 1000));
   if (s < 60) return "たった今";
@@ -150,7 +230,6 @@ function ago(ms, now) {
 var LABEL = { free: "空き", busy: "使用中", unk: "不明" };
 var CIRCLED = ["", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"];
 
-// 1つの階の状態をまとめる
 function floorInfo(floor, now) {
   var stalls = STALLS.map(function (n) {
     var item = (data && typeof data === "object") ? data["f" + floor + "_s" + n] : null;
@@ -160,11 +239,8 @@ function floorInfo(floor, now) {
   });
   var free = stalls.filter(function (s) { return s.state === "free"; }).length;
   var unk = stalls.filter(function (s) { return s.state === "unk"; }).length;
-  var chip;
-  if (free > 0) chip = { cls: "free", text: "空き " + free + "室" };
-  else if (unk > 0) chip = { cls: "unk", text: "確認できません" };
-  else chip = { cls: "busy", text: "満室" };
-  return { floor: floor, stalls: stalls, free: free, unk: unk, chip: chip };
+  var cls = free > 0 ? "free" : (unk > 0 ? "unk" : "busy");
+  return { floor: floor, stalls: stalls, free: free, unk: unk, cls: cls };
 }
 
 function summaryOf(infos) {
@@ -178,33 +254,124 @@ function summaryOf(infos) {
   return { cls: "busy", text: "いまは満室です" };
 }
 
+// ===== 間取り図(個室2つ)=====
+var ROOM = { free: "#bbf7d0", busy: "#fecdd3", unk: "#fde68a" };
+var MAIN = { free: "#16b84a", busy: "#e5303a", unk: "#d97706" };
+
+function toiletIcon(dx) {
+  var x = function (v) { return v + dx; };
+  return '<rect x="' + x(372) + '" y="72" width="110" height="24" rx="6" fill="#fff" stroke="#2b2b2b" stroke-width="2.5"/>' +
+    '<ellipse cx="' + x(428) + '" cy="136" rx="46" ry="42" fill="#fff" stroke="#2b2b2b" stroke-width="2.5"/>' +
+    '<ellipse cx="' + x(428) + '" cy="136" rx="32" ry="30" fill="#fff" stroke="#2b2b2b" stroke-width="2"/>' +
+    '<circle cx="' + x(428) + '" cy="130" r="11" fill="#1a1a1a"/>' +
+    '<rect x="' + x(497) + '" y="132" width="28" height="32" rx="3" fill="#fff" stroke="#2b2b2b" stroke-width="2.5"/>';
+}
+
+function doorIcon(hingeX) {
+  return '<line x1="' + hingeX + '" y1="295" x2="' + hingeX + '" y2="222" stroke="#2b2b2b" stroke-width="2.5"/>' +
+    '<path d="M' + hingeX + ' 222 A73 73 0 0 1 ' + (hingeX + 73) + ' 295" fill="none" stroke="#2b2b2b" stroke-width="2"/>';
+}
+
+function badge(x, y, state) {
+  var c = MAIN[state];
+  var s = '<rect x="' + x + '" y="' + y + '" width="46" height="46" rx="10" fill="#fff" stroke="' + c + '" stroke-width="4"/>';
+  var cx = x + 23, cy = y + 23;
+  if (state === "free") s += '<circle cx="' + cx + '" cy="' + cy + '" r="13" fill="none" stroke="' + c + '" stroke-width="6"/>';
+  else if (state === "busy") s += '<path d="M' + (cx - 12) + ' ' + (cy - 12) + ' L' + (cx + 12) + ' ' + (cy + 12) + ' M' + (cx + 12) + ' ' + (cy - 12) + ' L' + (cx - 12) + ' ' + (cy + 12) + '" stroke="' + c + '" stroke-width="6" stroke-linecap="round"/>';
+  else s += '<text x="' + cx + '" y="' + (cy + 10) + '" text-anchor="middle" font-size="30" font-weight="900" fill="' + c + '">?</text>';
+  return s;
+}
+
+function pill(cx, y, n, state) {
+  return '<rect x="' + (cx - 88) + '" y="' + y + '" width="176" height="46" rx="23" fill="' + MAIN[state] + '"/>' +
+    '<text x="' + cx + '" y="' + (y + 31) + '" text-anchor="middle" font-size="24" font-weight="900" fill="#fff">' +
+    (CIRCLED[n] || n) + ' ' + LABEL[state] + '</text>';
+}
+
+function planSVG(stalls) {
+  var W = '#2b2b2b';
+  var s = '<svg viewBox="0 0 840 560" role="img" aria-label="トイレの間取り図" font-family="inherit">';
+
+  // 個室の床(状態の色)
+  stalls.forEach(function (st, i) {
+    s += '<rect x="' + (324 + i * 220) + '" y="64" width="212" height="227" fill="' + ROOM[st.state] + '"/>';
+  });
+
+  // 洗面台
+  s += '<rect x="72" y="64" width="118" height="442" fill="#f4f4f4"/>';
+  [[118, 112], [335, 112]].forEach(function (p) {
+    s += '<rect x="94" y="' + p[0] + '" width="78" height="' + p[1] + '" rx="14" fill="#fff" stroke="' + W + '" stroke-width="2.5"/>' +
+         '<ellipse cx="133" cy="' + (p[0] + 56) + '" rx="30" ry="44" fill="#fff" stroke="' + W + '" stroke-width="2"/>' +
+         '<rect x="104" y="' + (p[0] + 50) + '" width="30" height="12" rx="6" fill="#fff" stroke="' + W + '" stroke-width="2"/>' +
+         '<rect x="190" y="' + (p[0] + 36) + '" width="12" height="42" rx="3" fill="#fff" stroke="' + W + '" stroke-width="2"/>';
+  });
+
+  // 入口のドア
+  s += '<line x1="196" y1="62" x2="196" y2="150" stroke="' + W + '" stroke-width="2.5"/>' +
+       '<path d="M196 150 A88 88 0 0 0 284 62" fill="none" stroke="' + W + '" stroke-width="2"/>';
+
+  // 個室(トイレ・ドア)
+  s += toiletIcon(0) + toiletIcon(213) + doorIcon(372) + doorIcon(585);
+
+  // 手前の設備(3つ)
+  [[372, 82], [500, 82], [625, 82]].forEach(function (p) {
+    s += '<rect x="' + p[0] + '" y="466" width="' + p[1] + '" height="38" rx="9" fill="#fff" stroke="' + W + '" stroke-width="2.5"/>';
+  });
+
+  // 壁
+  s += '<g stroke="' + W + '" stroke-width="8" stroke-linecap="square" fill="none">' +
+       '<line x1="70" y1="60" x2="190" y2="60"/><line x1="288" y1="60" x2="762" y2="60"/>' +
+       '<line x1="762" y1="60" x2="762" y2="510"/><line x1="70" y1="510" x2="762" y2="510"/>' +
+       '<line x1="70" y1="60" x2="70" y2="510"/>' +
+       '<line x1="320" y1="62" x2="320" y2="295"/><line x1="540" y1="62" x2="540" y2="295"/>' +
+       '<line x1="320" y1="295" x2="372" y2="295"/><line x1="450" y1="295" x2="540" y2="295"/>' +
+       '<line x1="540" y1="295" x2="585" y2="295"/><line x1="665" y1="295" x2="762" y2="295"/>' +
+       '<line x1="320" y1="425" x2="320" y2="510"/></g>';
+
+  // ○ / ✕ の印と、状態の表示
+  stalls.forEach(function (st, i) {
+    s += badge(482 + i * 213, 196, st.state);
+    s += pill(430 + i * 220, 322, st.n, st.state);
+  });
+
+  return s + '</svg>';
+}
+
 function render() {
   var now = Date.now();
   var infos = FLOORS.map(function (f) { return floorInfo(f, now); });
   var sum = summaryOf(infos);
 
   var html = "";
-  if (errorText) {
-    html += '<div class="banner">読み込めません: ' + errorText + '</div>';
-  }
-  html += '<div class="summary ' + sum.cls + '">' + sum.text + '</div>';
+  if (errorText) html += '<div class="notice">読み込めません: ' + errorText + '</div>';
+  html += '<div class="bubble ' + sum.cls + '">' + sum.text + '</div>';
 
+  html += '<div class="floors">';
   infos.forEach(function (info) {
+    var numHtml = info.cls === "unk" ? "?" : String(info.free);
     html += '<section class="floor">';
-    html += '<div class="floor-head"><h2>' + info.floor + '階</h2>' +
-            '<span class="chip ' + info.chip.cls + '">' + info.chip.text + '</span></div>';
-    html += '<div class="stalls">';
+    html += '<div class="ribbon"><span class="fnum">' + info.floor + 'F</span>' +
+            '<span class="ftitle">' + info.floor + '階トイレ</span><span class="fspark">✦</span></div>';
+    html += '<div class="body">';
+    html += '<div class="vac"><div class="vac-main"><span class="vac-tag">空き - Vacant -</span>' +
+            '<div class="vac-num ' + info.cls + '">' + numHtml + '<small>室</small></div></div>';
+    html += '<div class="indicator">' +
+            '<div class="ind ok' + (info.free > 0 ? ' on' : '') + '">空室<small>Vacant</small></div>' +
+            '<div class="ind full' + (info.cls === "busy" ? ' on' : '') + '">満室<small>Full</small></div></div>';
+    if (info.cls === "unk") html += '<div class="checking">一部の状態を確認できません</div>';
+    html += '</div>';
+    html += '<div class="plan">' + planSVG(info.stalls) + '</div>';
+    html += '<div class="chips">';
     info.stalls.forEach(function (s) {
       var note = "";
       if (s.state === "unk") note = s.reason;
       else if (s.since) note = ago(s.since, now) + "から";
-      html += '<div class="stall ' + s.state + '">' +
-              '<div class="name">個室' + (CIRCLED[s.n] || s.n) + '</div>' +
-              '<div class="state">' + LABEL[s.state] + '</div>' +
-              '<div class="note">' + note + '</div></div>';
+      html += '<div class="chip ' + s.state + '">個室' + (CIRCLED[s.n] || s.n) + ' ' + LABEL[s.state] +
+              '<small>' + note + '</small></div>';
     });
-    html += '</div></section>';
+    html += '</div></div></section>';
   });
+  html += '</div>';
 
   document.getElementById("app").innerHTML = html;
 
@@ -213,7 +380,7 @@ function render() {
   if (lastOk > 0) {
     var t = new Date(lastOk);
     var hh = ("0" + t.getHours()).slice(-2), mm = ("0" + t.getMinutes()).slice(-2), ss = ("0" + t.getSeconds()).slice(-2);
-    upd.textContent = "最終更新 " + hh + ":" + mm + ":" + ss;
+    upd.textContent = (demoParam ? "デモ表示  " : "最終更新 ") + hh + ":" + mm + ":" + ss;
   } else {
     upd.textContent = errorText ? "接続できません" : "読み込み中…";
   }
@@ -221,6 +388,13 @@ function render() {
 }
 
 function load() {
+  if (demoParam) {
+    data = demoData();
+    lastOk = Date.now();
+    errorText = "";
+    render();
+    return Promise.resolve();
+  }
   return fetch(DB_URL + "/stalls.json", { cache: "no-store" })
     .then(function (res) {
       if (!res.ok) {
