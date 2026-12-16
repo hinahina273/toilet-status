@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>トイレ空き状況</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1c1f24;
+    --muted: #667085;
+    --line: #e4e7ec;
+    --free: #15803d;
+    --free-bg: #dcfce7;
+    --busy: #b91c1c;
+    --busy-bg: #fee2e2;
+    --unk: #92400e;
+    --unk-bg: #fef3c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --card: #1a1d23;
+      --text: #f1f3f5;
+      --muted: #9aa4b2;
+      --line: #2a2f38;
+      --free: #4ade80;
+      --free-bg: #12301d;
+      --busy: #f87171;
+      --busy-bg: #3a1618;
+      --unk: #fbbf24;
+      --unk-bg: #3a2d0f;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+    line-height: 1.5;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; }
+  header h1 { font-size: 22px; margin: 4px 0 2px; }
+  .sub { color: var(--muted); font-size: 13px; display: flex; gap: 8px; align-items: center; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--free); display: inline-block; }
+  .dot.ng { background: var(--busy); }
+  .summary {
+    margin: 16px 0;
+    padding: 14px 16px;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    background: var(--card);
+  }
+  .summary.free { background: var(--free-bg); color: var(--free); border-color: transparent; }
+  .summary.busy { background: var(--busy-bg); color: var(--busy); border-color: transparent; }
+  .summary.unk  { background: var(--unk-bg);  color: var(--unk);  border-color: transparent; }
+  .banner {
+    margin: 12px 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--unk-bg);
+    color: var(--unk);
+    font-size: 14px;
+  }
+  .floor {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin: 14px 0;
+  }
+  .floor-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .floor-head h2 { font-size: 20px; margin: 0; }
+  .chip { font-size: 14px; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
+  .chip.free { background: var(--free-bg); color: var(--free); }
+  .chip.busy { background: var(--busy-bg); color: var(--busy); }
+  .chip.unk  { background: var(--unk-bg);  color: var(--unk); }
+  .stalls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stall {
+    border-radius: 12px;
+    padding: 14px 12px;
+    text-align: center;
+    border: 2px solid transparent;
+  }
+  .stall.free { background: var(--free-bg); color: var(--free); }
+  .stall.busy { background: var(--busy-bg); color: var(--busy); }
+  .stall.unk  { background: var(--unk-bg);  color: var(--unk); }
+  .stall .name { font-size: 14px; font-weight: 600; opacity: .85; }
+  .stall .state { font-size: 28px; font-weight: 800; margin: 2px 0; letter-spacing: .02em; }
+  .stall .note { font-size: 12px; opacity: .85; min-height: 1.5em; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 18px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>トイレ空き状況</h1>
+    <div class="sub"><span id="dot" class="dot"></span><span id="updated">読み込み中…</span></div>
+  </header>
+  <div id="app" aria-live="polite"></div>
+  <footer>自動で更新されます</footer>
+</main>
+
+<script>
+// ===== 設定 =====
+var DB_URL = "https://unnti-eb918-default-rtdb.firebaseio.com";  // Firebase Realtime Database のURL(末尾に / は付けない)
+var FLOORS = [3, 4];       // 表示する階(上から順)
+var STALLS = [1, 2];       // 各階の個室の番号
+var POLL_MS = 3000;        // 何ミリ秒ごとに読むか
+var OFFLINE_AFTER_SEC = 0; // lastSeen がこの秒数より古い個室を「不明」にする(0 = 確認しない。センサーが lastSeen を送る運用では 120 くらいにする)
+// ================
+
+var data = null;      // 最後に読めた stalls の中身
+var lastOk = 0;       // 最後に読めた時刻
+var errorText = "";   // 読み込みエラーの内容
+
+function isOccupied(v) {
+  return v === true || v === 1 || String(v).toLowerCase() === "true" || String(v) === "1";
+}
+
+// 1つの個室の状態を決める
+function stallState(item, now) {
+  if (!item || typeof item !== "object" || !("occupied" in item)) {
+    return { state: "unk", reason: "データなし" };
+  }
+  if (OFFLINE_AFTER_SEC > 0 && typeof item.lastSeen === "number" &&
+      now - item.lastSeen > OFFLINE_AFTER_SEC * 1000) {
+    return { state: "unk", reason: "センサー応答なし" };
+  }
+  var since = (typeof item.updatedAt === "number" && item.updatedAt > 0) ? item.updatedAt : null;
+  return { state: isOccupied(item.occupied) ? "busy" : "free", since: since };
+}
+
+// 「3分前」のような表示にする
+function ago(ms, now) {
+  var s = Math.max(0, Math.floor((now - ms) / 1000));
+  if (s < 60) return "たった今";
+  var m = Math.floor(s / 60);
+  if (m < 60) return m + "分前";
+  var h = Math.floor(m / 60);
+  if (h < 24) return h + "時間前";
+  return Math.floor(h / 24) + "日前";
+}
+
+var LABEL = { free: "空き", busy: "使用中", unk: "不明" };
+var CIRCLED = ["", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"];
+
+// 1つの階の状態をまとめる
+function floorInfo(floor, now) {
+  var stalls = STALLS.map(function (n) {
+    var item = (data && typeof data === "object") ? data["f" + floor + "_s" + n] : null;
+    var st = stallState(item, now);
+    st.n = n;
+    return st;
+  });
+  var free = stalls.filter(function (s) { return s.state === "free"; }).length;
+  var unk = stalls.filter(function (s) { return s.state === "unk"; }).length;
+  var chip;
+  if (free > 0) chip = { cls: "free", text: "空き " + free + "室" };
+  else if (unk > 0) chip = { cls: "unk", text: "確認できません" };
+  else chip = { cls: "busy", text: "満室" };
+  return { floor: floor, stalls: stalls, free: free, unk: unk, chip: chip };
+}
+
+function summaryOf(infos) {
+  var withFree = infos.filter(function (i) { return i.free > 0; });
+  if (withFree.length > 0) {
+    var parts = withFree.map(function (i) { return i.floor + "階(" + i.free + "室)"; });
+    return { cls: "free", text: "いま空いているのは " + parts.join("・") + " です" };
+  }
+  var allUnk = infos.every(function (i) { return i.unk === i.stalls.length; });
+  if (allUnk) return { cls: "unk", text: "状態を確認できません" };
+  return { cls: "busy", text: "いまは満室です" };
+}
+
+function render() {
+  var now = Date.now();
+  var infos = FLOORS.map(function (f) { return floorInfo(f, now); });
+  var sum = summaryOf(infos);
+
+  var html = "";
+  if (errorText) {
+    html += '<div class="banner">読み込めません: ' + errorText + '</div>';
+  }
+  html += '<div class="summary ' + sum.cls + '">' + sum.text + '</div>';
+
+  infos.forEach(function (info) {
+    html += '<section class="floor">';
+    html += '<div class="floor-head"><h2>' + info.floor + '階</h2>' +
+            '<span class="chip ' + info.chip.cls + '">' + info.chip.text + '</span></div>';
+    html += '<div class="stalls">';
+    info.stalls.forEach(function (s) {
+      var note = "";
+      if (s.state === "unk") note = s.reason;
+      else if (s.since) note = ago(s.since, now) + "から";
+      html += '<div class="stall ' + s.state + '">' +
+              '<div class="name">個室' + (CIRCLED[s.n] || s.n) + '</div>' +
+              '<div class="state">' + LABEL[s.state] + '</div>' +
+              '<div class="note">' + note + '</div></div>';
+    });
+    html += '</div></section>';
+  });
+
+  document.getElementById("app").innerHTML = html;
+
+  var dot = document.getElementById("dot");
+  var upd = document.getElementById("updated");
+  if (lastOk > 0) {
+    var t = new Date(lastOk);
+    var hh = ("0" + t.getHours()).slice(-2), mm = ("0" + t.getMinutes()).slice(-2), ss = ("0" + t.getSeconds()).slice(-2);
+    upd.textContent = "最終更新 " + hh + ":" + mm + ":" + ss;
+  } else {
+    upd.textContent = errorText ? "接続できません" : "読み込み中…";
+  }
+  dot.className = errorText ? "dot ng" : "dot";
+}
+
+function load() {
+  return fetch(DB_URL + "/stalls.json", { cache: "no-store" })
+    .then(function (res) {
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) throw new Error("Firebaseのルールで読み取りが許可されていません(HTTP " + res.status + ")");
+        throw new Error("HTTP " + res.status);
+      }
+      return res.json();
+    })
+    .then(function (json) {
+      data = json;
+      lastOk = Date.now();
+      errorText = "";
+    })
+    .catch(function (e) {
+      errorText = (e && e.message) ? e.message : "通信エラー";
+      if (/Failed to fetch|NetworkError|Load failed/i.test(errorText)) errorText = "ネットワークに接続できません";
+    })
+    .then(render);
+}
+
+render();
+load();
+setInterval(function () { if (document.visibilityState !== "hidden") load(); }, POLL_MS);
+setInterval(render, 10000);
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible") load();
+});
+</script>
+</body>
+</html>
