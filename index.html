@@ -143,7 +143,7 @@ function demoData() {
     STALLS.forEach(function (n) {
       var c = demoParam.charAt(i++);
       if (c === "x") return;
-      d["f" + f + "_s" + n] = { occupied: c === "b", updatedAt: Date.now() - (i * 4 + 1) * 60000 };
+      d["f" + f + "_s" + n] = { occupied: c === "b", updatedAt: Date.now() - (i * 4 + 1) * 60000, lastSeen: Date.now() };
     });
   });
   return d;
@@ -153,8 +153,8 @@ function stallState(item, now) {
   if (!item || typeof item !== "object" || !("occupied" in item)) {
     return { state: "unk", reason: "データなし" };
   }
-  if (OFFLINE_AFTER_SEC > 0 && typeof item.lastSeen === "number" &&
-      now - item.lastSeen > OFFLINE_AFTER_SEC * 1000) {
+  if (OFFLINE_AFTER_SEC > 0 &&
+      (typeof item.lastSeen !== "number" || now - item.lastSeen > OFFLINE_AFTER_SEC * 1000)) {
     return { state: "unk", reason: "センサー応答なし" };
   }
   var since = (typeof item.updatedAt === "number" && item.updatedAt > 0) ? item.updatedAt : null;
@@ -195,6 +195,7 @@ function summaryOf(infos) {
   }
   var allUnk = infos.every(function (i) { return i.unk === i.stalls.length; });
   if (allUnk) return { cls: "unk", text: "状態を確認できません" };
+  if (infos.some(function (i) { return i.unk > 0; })) return { cls: "unk", text: "状態を確認できない個室があります" };
   return { cls: "busy", text: "いまは満室です" };
 }
 
